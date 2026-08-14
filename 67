@@ -1,0 +1,159 @@
+-- Admin UI สำหรับเกมของคุณเอง
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local normalSpeed = 16
+local fastSpeed = 50
+local normalJump = 50
+local highJump = 100
+
+local flying = false
+local invisible = false
+local immortal = false
+local fast = false
+local jumpBoost = false
+
+local function character()
+	return player.Character or player.CharacterAdded:Wait()
+end
+
+local function humanoid()
+	return character():WaitForChild("Humanoid")
+end
+
+-- สร้าง UI
+local gui = Instance.new("ScreenGui")
+gui.Name = "AdminPowerUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(260, 360)
+frame.Position = UDim2.new(0, 20, 0.5, -180)
+frame.BackgroundTransparency = 0.1
+frame.Parent = gui
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 45)
+title.Text = "⚡ เมนูพลัง"
+title.TextScaled = true
+title.Parent = frame
+
+local function makeButton(text, y)
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(1, -20, 0, 40)
+	button.Position = UDim2.fromOffset(10, y)
+	button.Text = text
+	button.TextScaled = true
+	button.Parent = frame
+	return button
+end
+
+local flyButton = makeButton("✈️ บิน : ปิด", 55)
+local speedButton = makeButton("⚡ วิ่งเร็ว : ปิด", 105)
+local jumpButton = makeButton("🦘 กระโดดสูง : ปิด", 155)
+local invisButton = makeButton("👻 หายตัว : ปิด", 205)
+local godButton = makeButton("🛡️ อมตะ : ปิด", 255)
+
+local closeButton = makeButton("❌ ปิดหน้าต่าง", 305)
+
+-- ปุ่มเปิด/ปิดหน้าต่างด้วย F
+local toggleButton = Instance.new("TextButton")
+toggleButton.Size = UDim2.fromOffset(100, 40)
+toggleButton.Position = UDim2.fromOffset(20, 20)
+toggleButton.Text = "⚙️ เมนู"
+toggleButton.TextScaled = true
+toggleButton.Parent = gui
+
+local function setVisible(value)
+	frame.Visible = value
+	toggleButton.Visible = not value
+end
+
+closeButton.MouseButton1Click:Connect(function()
+	setVisible(false)
+end)
+
+toggleButton.MouseButton1Click:Connect(function()
+	setVisible(true)
+end)
+
+UIS.InputBegan:Connect(function(input, processed)
+	if processed then return end
+
+	if input.KeyCode == Enum.KeyCode.F then
+		setVisible(not frame.Visible)
+	end
+end)
+
+-- วิ่งเร็ว
+speedButton.MouseButton1Click:Connect(function()
+	fast = not fast
+	humanoid().WalkSpeed = fast and fastSpeed or normalSpeed
+	speedButton.Text = fast and "⚡ วิ่งเร็ว : เปิด" or "⚡ วิ่งเร็ว : ปิด"
+end)
+
+-- กระโดดสูง
+jumpButton.MouseButton1Click:Connect(function()
+	jumpBoost = not jumpBoost
+	humanoid().JumpPower = jumpBoost and highJump or normalJump
+	jumpButton.Text = jumpBoost and "🦘 กระโดดสูง : เปิด" or "🦘 กระโดดสูง : ปิด"
+end)
+
+-- หายตัว
+invisButton.MouseButton1Click:Connect(function()
+	invisible = not invisible
+
+	for _, obj in ipairs(character():GetDescendants()) do
+		if obj:IsA("BasePart") then
+			obj.Transparency = invisible and 1 or 0
+		elseif obj:IsA("Decal") then
+			obj.Transparency = invisible and 1 or 0
+		end
+	end
+
+	invisButton.Text = invisible and "👻 หายตัว : เปิด" or "👻 หายตัว : ปิด"
+end)
+
+-- อมตะ
+godButton.MouseButton1Click:Connect(function()
+	immortal = not immortal
+
+	local hum = humanoid()
+
+	if immortal then
+		hum.MaxHealth = math.huge
+		hum.Health = math.huge
+	else
+		hum.MaxHealth = 100
+		hum.Health = 100
+	end
+
+	godButton.Text = immortal and "🛡️ อมตะ : เปิด" or "🛡️ อมตะ : ปิด"
+end)
+
+-- ระบบบินแบบง่าย
+local bodyVelocity
+
+flyButton.MouseButton1Click:Connect(function()
+	flying = not flying
+
+	local root = character():WaitForChild("HumanoidRootPart")
+
+	if flying then
+		bodyVelocity = Instance.new("BodyVelocity")
+		bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+		bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+		bodyVelocity.Parent = root
+
+		flyButton.Text = "✈️ บิน : เปิด"
+	else
+		if bodyVelocity then
+			bodyVelocity:Destroy()
+			bodyVelocity = nil
+		end
+
+		flyButton.Text = "✈️ บิน : ปิด"
+	end
+end)
